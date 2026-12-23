@@ -8,7 +8,10 @@ const fake = fakeWords(valid)
 
 test('fake pairs exclude real words and repeated consonants', () => {
   assert.equal(valid.size, 107)
-  assert.equal(fake.length, 26 ** 2 - 107 - 20) // MM is already a real word
+  assert.ok(fake.includes('CE'))
+  assert.ok(fake.includes('UX'))
+  assert.ok(!fake.includes('XG'))
+  assert.ok(!fake.includes('CK'))
   assert.equal(new Set(fake).size, fake.length)
   for (const pair of fake) {
     assert.match(pair, /^[A-Z]{2}$/)
@@ -24,15 +27,23 @@ const patterns = {
 }
 
 for (const [mode, pattern] of Object.entries(patterns)) {
-  test(mode + ' produces 12 unique choices with real words whenever possible', () => {
+  test(mode + ' prioritizes vowel pairings and keeps choices unique', () => {
     assert.equal(letters.join(''), 'ABCDEFGHIJKLMNOPQRSTUVWXYZ')
     for (const letter of letters) {
       const re = pattern(letter)
       const choices = makeRound(valid, fake, mode, letter)
-      assert.equal(choices.length, 12)
-      assert.equal(new Set(choices).size, 12)
+      const minimum = /[AEIOU]/.test(letter) ? 12 : mode === 'Contains' ? 10 : 5
+      assert.ok(choices.length >= minimum && choices.length <= 12, letter)
+      const wrong = choices.filter(word => !valid.has(word))
+      assert.ok(wrong.filter(word => !/[AEIOU]/.test(word)).length <= 1)
+      for (const pair of fake) {
+        if (re.test(pair) && /[AEIOU]/.test(pair) && !/[AEIOU]/.test(letter)) {
+          assert.ok(choices.includes(pair), pair)
+        }
+      }
+      assert.equal(new Set(choices).size, choices.length)
       for (const word of choices) assert.match(word, re)
-      assert.ok(choices.some(word => fake.includes(word)))
+      assert.ok(wrong.length > 0)
       assert.equal(choices.some(word => valid.has(word)), [...valid].some(word => re.test(word)))
     }
   })

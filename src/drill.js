@@ -5,10 +5,16 @@ export const modes = {
   'Ends with': (word, letter) => word.endsWith(letter),
 }
 
+// Keep a few plausible alternatives to real consonant pairs like HM, SH and BY.
+const consonantDecoys = new Set([
+  'CH', 'PH', 'TH', 'WH', 'MH', 'NH', 'SM',
+  'CY', 'DY', 'GY', 'LY', 'NY', 'RY', 'SY', 'TY', 'YN', 'YS',
+])
+
 export function fakeWords(valid) {
   const pairs = letters.flatMap(first => letters.map(last => first + last))
   return pairs.filter(pair =>
-    !valid.has(pair) && (pair[0] !== pair[1] || 'AEIOU'.includes(pair[0]))
+    !valid.has(pair) && (/[AEIOU]/.test(pair) || consonantDecoys.has(pair))
   )
 }
 
@@ -26,6 +32,15 @@ export function makeRound(valid, fakes, mode, letter) {
   const matches = word => !mode || modes[mode](word, letter)
   const real = shuffle([...valid].filter(matches))
   const fake = shuffle(fakes.filter(matches))
+
+  if (mode && !/[AEIOU]/.test(letter)) {
+    // A fixed consonant has only five vowel partners in each direction.
+    const pairs = fake.filter(word => /[AEIOU]/.test(word))
+    const extra = fake.find(word => consonantDecoys.has(word))
+    if (extra) pairs.push(extra)
+    return shuffle([...real.slice(0, 12 - pairs.length), ...pairs])
+  }
+
   const count = Math.min(real.length, 3 + Math.floor(Math.random() * 6))
   return shuffle([...real.slice(0, count), ...fake.slice(0, 12 - count)])
 }
