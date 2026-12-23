@@ -70,16 +70,18 @@ test('each decoy shares every pair of positions with a real word', () => {
   }
 })
 
-test('unfiltered rounds mix real three-letter words and decoys', () => {
-  for (let i = 0; i < 50; i++) {
-    const choices = makeRound(realTriples, decoys)
-    assert.equal(choices.length, 12)
-    assert.equal(new Set(choices).size, 12)
-    const count = choices.filter(word => realTriples.has(word)).length
-    assert.ok(count >= 3 && count <= 8)
-    for (const word of choices) assert.ok(realTriples.has(word) || decoys.includes(word))
-  }
-})
+for (const [size, words, invalid] of [[2, valid, fake], [3, realTriples, decoys]]) {
+  test(`unfiltered rounds mix real ${size}-letter words and decoys`, () => {
+    for (let i = 0; i < 50; i++) {
+      const choices = makeRound(words, invalid)
+      assert.equal(choices.length, 12)
+      assert.equal(new Set(choices).size, 12)
+      const count = choices.filter(word => words.has(word)).length
+      assert.ok(count >= 3 && count <= 8)
+      for (const word of choices) assert.ok(words.has(word) || invalid.includes(word))
+    }
+  })
+}
 
 const fours = readFileSync('four-letter-hooks.txt', 'utf8').trim().split(/\s+/)
 const realFours = new Set(fours)

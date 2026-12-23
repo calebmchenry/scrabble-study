@@ -93,21 +93,24 @@ function TwoLetterDrill() {
 
   return (
     <>
-      <div className="modes" role="group" aria-label="Word position">
+      <div className="modes pair-modes" role="group" aria-label="Two-letter practice mode">
         {Object.keys(modes).map(name => (
           <button key={name} aria-pressed={mode === name} onClick={() => setMode(name)}>
             {name}
           </button>
         ))}
+        <button aria-pressed={mode === null} onClick={() => setMode(null)}>Random</button>
       </div>
-      <nav aria-label="Practice letter">
-        <button aria-label="Previous letter" onClick={() => move(-1)}>←</button>
-        <select aria-label="Letter" value={letter} onChange={event => setLetter(event.target.value)}>
-          {letters.map(item => <option key={item}>{item}</option>)}
-        </select>
-        <button aria-label="Next letter" onClick={() => move(1)}>→</button>
-      </nav>
-      <Round {...drills.two} key={mode + letter} mode={mode} letter={letter} onNext={() => move(1)} />
+      {mode && (
+        <nav aria-label="Practice letter">
+          <button aria-label="Previous letter" onClick={() => move(-1)}>←</button>
+          <select aria-label="Letter" value={letter} onChange={event => setLetter(event.target.value)}>
+            {letters.map(item => <option key={item}>{item}</option>)}
+          </select>
+          <button aria-label="Next letter" onClick={() => move(1)}>→</button>
+        </nav>
+      )}
+      <Round {...drills.two} key={mode + letter} mode={mode} letter={letter} onNext={mode ? () => move(1) : undefined} />
     </>
   )
 }

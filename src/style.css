@@ -62,6 +62,7 @@ button:enabled:hover { background: #e5eade; }
   box-shadow: 0 1px 4px #173e3426;
 }
 
+.pair-modes + .card { margin-top: 24px; }
 main nav { justify-content: center; margin: 24px 0 28px; gap: 20px; }
 main nav button { font-size: 24px; }
 select {
@@ -123,6 +124,13 @@ header button { font-size: 14px; }
 header [aria-pressed=true] { background: #dce9dc; }
 .actions button:only-child { margin-left: auto; }
 header .short { display: none; }
+
+@media (max-width: 420px) {
+  .pair-modes {
+    display: inline-grid;
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
 
 @media (max-width: 380px) {
   .grid { grid-template-columns: repeat(3, 1fr); }
