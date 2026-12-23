@@ -21,7 +21,7 @@ const drills = {
   bingos: { title: 'Bingos' },
 }
 
-function Round({ valid, fakes, mode, letter, onNext }) {
+function Round({ valid, fakes, mode, letter }) {
   const draw = () => makeRound(valid, fakes, mode, letter)
   const [choices, setChoices] = useState(draw)
   const [selected, setSelected] = useState([])
@@ -65,13 +65,10 @@ function Round({ valid, fakes, mode, letter, onNext }) {
         })}
       </div>
       <div className="actions">
-        {submitted && onNext ? (
-          <>
-            <button onClick={retry}>Try again</button>
-            <button className="primary" onClick={onNext}>Next letter →</button>
-          </>
-        ) : submitted ? (
-          <button className="primary" onClick={retry}>Next round →</button>
+        {submitted ? (
+          <button className="primary" onClick={retry}>
+            {mode ? `Practice ${letter} again` : 'Next round →'}
+          </button>
         ) : (
           <>
             <span>{selected.length} selected</span>
@@ -110,7 +107,7 @@ function TwoLetterDrill() {
           <button aria-label="Next letter" onClick={() => move(1)}>→</button>
         </nav>
       )}
-      <Round {...drills.two} key={mode + letter} mode={mode} letter={letter} onNext={mode ? () => move(1) : undefined} />
+      <Round {...drills.two} key={mode + letter} mode={mode} letter={letter} />
     </>
   )
 }
