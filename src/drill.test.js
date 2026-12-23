@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
-import { fakeWords, letters, makeRound } from './drill.js'
+import { bingoDeck, checkHooks, extraTile, fakeWords, letters, makeRound, shuffleRack, starters, stems, tileIndices } from './drill.js'
 
 const valid = new Set(readFileSync('two-letter-words.txt', 'utf8').trim().split(/\s+/))
 const fake = fakeWords(valid)
@@ -79,4 +79,89 @@ test('unfiltered rounds mix real three-letter words and decoys', () => {
     assert.ok(count >= 3 && count <= 8)
     for (const word of choices) assert.ok(realTriples.has(word) || decoys.includes(word))
   }
+})
+
+const fours = readFileSync('four-letter-hooks.txt', 'utf8').trim().split(/\s+/)
+const realFours = new Set(fours)
+
+test('hook results distinguish ends, missed letters, mistakes and empty answers', () => {
+  assert.deepEqual(checkHooks('GO', 'Front', realTriples, ['A', 'B']), {
+    found: ['AGO'], missed: ['EGO'], wrong: ['BGO'],
+  })
+  assert.deepEqual(checkHooks('AT', 'Back', realTriples, ['T', 'S', 'E']), {
+    found: ['ATE', 'ATS', 'ATT'], missed: [], wrong: [],
+  })
+  assert.deepEqual(checkHooks('QI', 'Front', realTriples, []), {
+    found: [], missed: [], wrong: [],
+  })
+  assert.deepEqual(checkHooks('HAT', 'Front', realFours, []).missed,
+    ['CHAT', 'GHAT', 'KHAT', 'PHAT', 'THAT', 'WHAT'])
+  assert.deepEqual(checkHooks('HAT', 'Back', realFours, []).missed, ['HATE', 'HATH', 'HATS'])
+})
+
+test('every four-letter entry is reachable and hook counts match the reference', () => {
+  assert.equal(fours.length, 3057)
+  assert.equal(realFours.size, fours.length)
+  for (const word of fours) {
+    assert.match(word, /^[A-Z]{4}$/)
+    assert.ok(realTriples.has(word.slice(1)) || realTriples.has(word.slice(0, -1)), word)
+  }
+  for (const [bases, answers, count] of [[valid, realTriples, 1190], [realTriples, realFours, 3872]]) {
+    let total = 0
+    for (const base of bases) {
+      for (const side of ['Front', 'Back']) {
+        total += checkHooks(base, side, answers, letters).found.length
+      }
+    }
+    assert.equal(total, count)
+  }
+})
+
+const racks = readFileSync('bingos.txt', 'utf8').trim().split(/\r?\n/).map(row => row.split(' '))
+const key = word => [...word].sort().join('')
+
+test('bingo rows are unique racks with all answers grouped by exact tile counts', () => {
+  assert.equal(racks.length, 394)
+  assert.equal(new Set(racks.map(row => key(row[0]))).size, racks.length)
+  assert.equal(racks.flat().length, 973)
+  assert.equal(new Set(racks.flat()).size, 973)
+  for (const answers of racks) {
+    for (const word of answers) {
+      assert.match(word, /^[A-Z]{7}$/)
+      assert.equal(key(word), key(answers[0]))
+    }
+    const rack = shuffleRack(answers)
+    assert.equal(key(rack), key(answers[0]))
+    assert.ok(!answers.includes(rack))
+    assert.notEqual(shuffleRack(answers, rack), rack)
+  }
+})
+
+test('starter and stem filters keep alternate solutions and share overlapping racks', () => {
+  const easy = bingoDeck(racks, 'Starter')
+  assert.equal(easy.length, 50)
+  for (const word of starters) assert.ok(easy.flat().includes(word), word)
+  assert.deepEqual(easy.find(row => row.includes('PAINTER')), ['PAINTER', 'PERTAIN', 'REPAINT'])
+  const all = bingoDeck(racks, 'All racks')
+  const decks = stems.map(stem => bingoDeck(all, 'By stem', stem))
+  assert.equal(new Set(decks.flat()).size, 394)
+  assert.equal(new Set(stems.map(key)).size, 25)
+  for (const [i, deck] of decks.entries()) {
+    const stem = stems[i]
+    const extras = deck.map(row => extraTile(row[0], stem))
+    assert.equal(new Set(extras).size, deck.length)
+    for (const [j, row] of deck.entries()) assert.equal(key(stem + extras[j]), key(row[0]))
+  }
+  for (const [stem, count] of [['RETINA', 56], ['SATIRE', 73], ['TISANE', 73]]) {
+    const deck = bingoDeck(all, 'By stem', stem)
+    assert.equal(deck.flat().length, count)
+    assert.equal(deck.find(row => row.includes('RETAINS')).length, 9)
+  }
+})
+
+test('a tile can only be spent once, including in stems with duplicate letters', () => {
+  assert.deepEqual(tileIndices('LETTERS', 'TEE'), [2, 1, 4])
+  assert.equal(tileIndices('LETTERS', 'TEEE'), null)
+  assert.equal(extraTile('LETTERS', 'RELETS'), 'T')
+  assert.equal(extraTile('RETAINS', 'RELETS'), null)
 })

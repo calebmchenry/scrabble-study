@@ -4,16 +4,21 @@ import triples from '../three-letter-words.txt?raw'
 import decoys from '../three-letter-decoys.txt?raw'
 import wordList from '../two-letter-words.txt?raw'
 import { fakeWords, letters, makeRound, modes } from './drill.js'
+import Hooks from './Hooks.jsx'
+import Bingos from './Bingos.jsx'
 import './style.css'
 
 const pairs = new Set(wordList.trim().split(/\s+/))
 const drills = {
-  two: { title: 'Two-letter words', valid: pairs, fakes: fakeWords(pairs) },
+  two: { title: 'Two-letter words', short: '2-letter', valid: pairs, fakes: fakeWords(pairs) },
   three: {
     title: 'Three-letter words',
+    short: '3-letter',
     valid: new Set(triples.trim().split(/\s+/)),
     fakes: decoys.trim().split(/\s+/),
   },
+  hooks: { title: 'Hooks' },
+  bingos: { title: 'Bingos' },
 }
 
 function Round({ valid, fakes, mode, letter, onNext }) {
@@ -115,16 +120,19 @@ function App() {
       <header>
         <span aria-hidden="true">S</span> Scrabble Study
         <nav aria-label="Drills">
-          {Object.entries(drills).map(([id, { title }]) => (
-            <button key={id} aria-pressed={drill === id} onClick={() => setDrill(id)}>
-              {title}
+          {Object.entries(drills).map(([id, { title, short }]) => (
+            <button key={id} aria-pressed={drill === id} aria-label={title} onClick={() => setDrill(id)}>
+              {short ? <><span className="long">{title}</span><span className="short">{short}</span></> : title}
             </button>
           ))}
         </nav>
       </header>
       <main>
         <h1>{drills[drill].title}</h1>
-        {drill === 'two' ? <TwoLetterDrill /> : <Round {...drills.three} />}
+        {drill === 'two' && <TwoLetterDrill />}
+        {drill === 'three' && <Round {...drills.three} />}
+        {drill === 'hooks' && <Hooks pairs={pairs} triples={drills.three.valid} />}
+        {drill === 'bingos' && <Bingos />}
       </main>
     </>
   )
