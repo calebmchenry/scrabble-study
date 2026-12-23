@@ -23,7 +23,7 @@ function shuffle(items) {
 }
 
 export function makeRound(valid, fakes, mode, letter) {
-  const matches = word => modes[mode](word, letter)
+  const matches = word => !mode || modes[mode](word, letter)
   const real = shuffle([...valid].filter(matches))
   const fake = shuffle(fakes.filter(matches))
   const count = Math.min(real.length, 3 + Math.floor(Math.random() * 6))

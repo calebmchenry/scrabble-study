@@ -62,8 +62,8 @@ button:enabled:hover { background: #e5eade; }
   box-shadow: 0 1px 4px #173e3426;
 }
 
-nav { justify-content: center; margin: 24px 0 28px; gap: 20px; }
-nav button { font-size: 24px; }
+main nav { justify-content: center; margin: 24px 0 28px; gap: 20px; }
+main nav button { font-size: 24px; }
 select {
   background: #ffda89;
   box-shadow: 0 4px #d7a959;
@@ -116,4 +116,19 @@ small { display: block; font-size: 12px; }
   .grid { grid-template-columns: repeat(4, 1fr); gap: 10px; }
   .grid button { height: 60px; }
   .actions button { font-size: 14px; padding: 13px 10px; }
+}
+
+header nav { margin-left: auto; gap: 4px; }
+header button { font-size: 14px; }
+header [aria-pressed=true] { background: #dce9dc; }
+.actions button:only-child { margin-left: auto; }
+
+@media (max-width: 640px) {
+  header { flex-wrap: wrap; justify-content: center; padding: 14px 8px; }
+  header nav { width: 100%; justify-content: center; }
+  header button { padding: 12px 8px; }
+}
+
+@media (max-width: 380px) {
+  .grid { grid-template-columns: repeat(3, 1fr); }
 }

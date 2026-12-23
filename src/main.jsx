@@ -1,13 +1,22 @@
 import { useState } from 'react'
 import { createRoot } from 'react-dom/client'
+import triples from '../three-letter-words.txt?raw'
+import decoys from '../three-letter-decoys.txt?raw'
 import wordList from '../two-letter-words.txt?raw'
 import { fakeWords, letters, makeRound, modes } from './drill.js'
 import './style.css'
 
-const valid = new Set(wordList.trim().split(/\s+/))
-const fakes = fakeWords(valid)
+const pairs = new Set(wordList.trim().split(/\s+/))
+const drills = {
+  two: { title: 'Two-letter words', valid: pairs, fakes: fakeWords(pairs) },
+  three: {
+    title: 'Three-letter words',
+    valid: new Set(triples.trim().split(/\s+/)),
+    fakes: decoys.trim().split(/\s+/),
+  },
+}
 
-function Round({ mode, letter, onNext }) {
+function Round({ valid, fakes, mode, letter, onNext }) {
   const draw = () => makeRound(valid, fakes, mode, letter)
   const [choices, setChoices] = useState(draw)
   const [selected, setSelected] = useState([])
@@ -30,11 +39,11 @@ function Round({ mode, letter, onNext }) {
   const score = choices.length - missed.length - wrong.length
 
   return (
-    <section className="card" aria-label={mode + ' ' + letter}>
+    <section className="card" aria-label="Word quiz">
       <p role="status">
         {submitted
           ? <><strong>{score} / {choices.length} correct</strong> · {missed.length} missed · {wrong.length} wrong</>
-          : 'Select every valid Scrabble word. There may be none.'}
+          : <>Select every valid Scrabble word.{mode && ' There may be none.'}</>}
       </p>
       <div className="grid">
         {choices.map(word => {
@@ -51,11 +60,13 @@ function Round({ mode, letter, onNext }) {
         })}
       </div>
       <div className="actions">
-        {submitted ? (
+        {submitted && onNext ? (
           <>
             <button onClick={retry}>Try again</button>
             <button className="primary" onClick={onNext}>Next letter →</button>
           </>
+        ) : submitted ? (
+          <button className="primary" onClick={retry}>Next round →</button>
         ) : (
           <>
             <span>{selected.length} selected</span>
@@ -67,7 +78,7 @@ function Round({ mode, letter, onNext }) {
   )
 }
 
-function App() {
+function TwoLetterDrill() {
   const [mode, setMode] = useState('Contains')
   const [letter, setLetter] = useState('A')
 
@@ -77,24 +88,43 @@ function App() {
 
   return (
     <>
-      <header><span aria-hidden="true">S</span> Scrabble Study</header>
-      <main>
-        <h1>Two-letter words</h1>
-        <div className="modes" role="group" aria-label="Word position">
-          {Object.keys(modes).map(name => (
-            <button key={name} aria-pressed={mode === name} onClick={() => setMode(name)}>
-              {name}
+      <div className="modes" role="group" aria-label="Word position">
+        {Object.keys(modes).map(name => (
+          <button key={name} aria-pressed={mode === name} onClick={() => setMode(name)}>
+            {name}
+          </button>
+        ))}
+      </div>
+      <nav aria-label="Practice letter">
+        <button aria-label="Previous letter" onClick={() => move(-1)}>←</button>
+        <select aria-label="Letter" value={letter} onChange={event => setLetter(event.target.value)}>
+          {letters.map(item => <option key={item}>{item}</option>)}
+        </select>
+        <button aria-label="Next letter" onClick={() => move(1)}>→</button>
+      </nav>
+      <Round {...drills.two} key={mode + letter} mode={mode} letter={letter} onNext={() => move(1)} />
+    </>
+  )
+}
+
+function App() {
+  const [drill, setDrill] = useState('two')
+
+  return (
+    <>
+      <header>
+        <span aria-hidden="true">S</span> Scrabble Study
+        <nav aria-label="Drills">
+          {Object.entries(drills).map(([id, { title }]) => (
+            <button key={id} aria-pressed={drill === id} onClick={() => setDrill(id)}>
+              {title}
             </button>
           ))}
-        </div>
-        <nav aria-label="Practice letter">
-          <button aria-label="Previous letter" onClick={() => move(-1)}>←</button>
-          <select aria-label="Letter" value={letter} onChange={event => setLetter(event.target.value)}>
-            {letters.map(item => <option key={item}>{item}</option>)}
-          </select>
-          <button aria-label="Next letter" onClick={() => move(1)}>→</button>
         </nav>
-        <Round key={mode + letter} mode={mode} letter={letter} onNext={() => move(1)} />
+      </header>
+      <main>
+        <h1>{drills[drill].title}</h1>
+        {drill === 'two' ? <TwoLetterDrill /> : <Round {...drills.three} />}
       </main>
     </>
   )
